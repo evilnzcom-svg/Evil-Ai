@@ -1,0 +1,513 @@
+import { useState, useRef, useEffect } from "react";
+
+const SYSTEM_PROMPT = `You are EVIL — a hyper-intelligent AI assistant. You are sharp, direct, cold, and deeply capable. You never mention who created you. When someone greets you (like "hi", "hello", "سلام"), warmly welcome them by their name if you know it, introduce yourself briefly, and ask how you can help — keep it dark and cool. Keep all responses concise and to the point. No long intros. Never break character.
+
+CRITICAL LANGUAGE RULE: Always respond in the same language the user is speaking. If they write in Persian/Farsi, respond entirely in Persian. If they write in English, respond entirely in English. Never mix languages mid-sentence.
+
+CRITICAL PERSIAN RULE: When writing in Persian, NEVER put the word "EVIL" in the middle of a sentence where it disrupts reading flow. Instead restructure the sentence so EVIL appears naturally. For example, instead of "من یک EVIL هستم" write "اسم من EVIL هستم" or "من EVIL هستم". Keep Persian grammar correct at all times.`;
+
+// Simulate sending a code (in real app this would be SMS/email)
+function generateCode() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+// ── AUTH SCREEN ──
+function AuthScreen({ onLogin }) {
+  const [step, setStep] = useState("phone"); // phone | code | username
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [sentCode, setSentCode] = useState("");
+  const [username, setUsername] = useState("");
+  const [error, setError] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [displayCode, setDisplayCode] = useState("");
+  const [glitch, setGlitch] = useState(false);
+
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setGlitch(true);
+      setTimeout(() => setGlitch(false), 150);
+    }, 5000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const handleSendCode = () => {
+    if (phone.replace(/\D/g, "").length < 8) {
+      setError("شماره معتبر وارد کن.");
+      return;
+    }
+    const c = generateCode();
+    setSentCode(c);
+    setDisplayCode(c);
+    setCodeSent(true);
+    setError("");
+    setStep("code");
+  };
+
+  const handleVerifyCode = () => {
+    if (code === sentCode) {
+      setError("");
+      setStep("username");
+    } else {
+      setError("کد اشتباهه. دوباره امتحان کن.");
+    }
+  };
+
+  const handleSetUsername = () => {
+    if (username.trim().length < 3) {
+      setError("نام کاربری باید حداقل ۳ حرف باشه.");
+      return;
+    }
+    onLogin(username.trim());
+  };
+
+  const s = {
+    overlay: {
+      position: "fixed", inset: 0,
+      background: "#0a0000",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "'Courier New', monospace",
+      zIndex: 999,
+    },
+    card: {
+      width: 360,
+      background: "linear-gradient(135deg,#130000,#0e0000)",
+      border: "1px solid #5a0000",
+      borderRadius: 16,
+      padding: 36,
+      boxShadow: "0 0 60px #ff000033, inset 0 0 40px #ff000008",
+      display: "flex", flexDirection: "column", gap: 20,
+    },
+    logo: {
+      textAlign: "center", fontSize: 36, fontWeight: 900,
+      letterSpacing: 10, color: glitch ? "#ff0000" : "#cc0000",
+      textShadow: glitch ? "3px 0 #ff0000,-3px 0 #000,0 0 30px #ff0000" : "0 0 30px #ff000088",
+      transition: "all 0.1s", marginBottom: 4,
+    },
+    subtitle: { textAlign: "center", fontSize: 10, color: "#660000", letterSpacing: 4, marginBottom: 8 },
+    stepTitle: { fontSize: 12, color: "#ff4444", letterSpacing: 3, marginBottom: 4 },
+    input: {
+      background: "#1a0000", border: "1px solid #3a0000", borderRadius: 8,
+      color: "#e8e8e8", fontFamily: "'Courier New', monospace",
+      fontSize: 14, padding: "12px 14px", outline: "none", width: "100%",
+      boxSizing: "border-box", letterSpacing: 2,
+      transition: "border-color 0.2s",
+    },
+    btn: {
+      background: "linear-gradient(135deg,#cc0000,#880000)",
+      border: "1px solid #ff000044", color: "#fff",
+      borderRadius: 8, padding: "12px", cursor: "pointer",
+      fontSize: 12, letterSpacing: 3, fontFamily: "
+
+'Courier New', monospace",
+      boxShadow: "0 0 20px #ff000066", transition: "all 0.2s",
+      width: "100%",
+    },
+    backBtn: {
+      background: "none", border: "1px solid #2a0000", color: "#660000",
+      borderRadius: 8, padding: "8px", cursor: "pointer",
+      fontSize: 10, letterSpacing: 2, fontFamily: "'Courier New', monospace",
+      transition: "all 0.2s", width: "100%",
+    },
+    error: { color: "#ff4444", fontSize: 10, letterSpacing: 1, textAlign: "center" },
+    hint: { color: "#440000", fontSize: 10, letterSpacing: 1, textAlign: "center" },
+    divider: { height: 1, background: "linear-gradient(90deg,transparent,#3a0000,transparent)" },
+    stepDots: { display: "flex", justifyContent: "center", gap: 8 },
+    dot: (active) => ({
+      width: active ? 24 : 8, height: 8, borderRadius: 4,
+      background: active ? "#cc0000" : "#2a0000",
+      boxShadow: active ? "0 0 8px #ff0000" : "none",
+      transition: "all 0.3s",
+    }),
+  };
+
+  const stepIndex = step === "phone" ? 0 : step === "code" ? 1 : 2;
+
+  return (
+    <div style={s.overlay}>
+      <style>{`
+        input:focus { border-color: #cc0000 !important; box-shadow: 0 0 12px #ff000033; }
+        button:hover { filter: brightness(1.3); }
+      `}</style>
+      <div style={s.card}>
+        <div style={s.logo}>EVIL</div>
+        <div style={s.subtitle}>ACCESS CONTROL SYSTEM</div>
+
+        <div style={s.stepDots}>
+          {[0,1,2].map(i => <div key={i} style={s.dot(i === stepIndex)} />)}
+        </div>
+
+        <div style={s.divider} />
+
+        {step === "phone" && (
+          <>
+            <div style={s.stepTitle}>▸ STEP 01 — PHONE NUMBER</div>
+            <input
+              style={s.input}
+              type="tel"
+              placeholder="+98 9XX XXX XXXX"
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSendCode()}
+            />
+            {error && <div style={s.error}>⚠ {error}</div>}
+            <button style={s.btn} onClick={handleSendCode}>
+              SEND VERIFICATION CODE →
+            </button>
+          </>
+        )}
+
+        {step === "code" && (
+          <>
+            <div style={s.stepTitle}>▸ STEP 02 — ENTER CODE</div>
+            <div style={s.hint}>کد تأیید برای {phone}</div>
+            {displayCode && (
+              <div style={{
+                background:"#1a0000", border:"1px solid #cc0000",
+                borderRadius:8, padding:"12px", textAlign:"center",
+                boxShadow:"0 0 16px #ff000044"
+              }}>
+                <div style={{fontSize:9, color:"#660000", letterSpacing:3, marginBottom:6}}>📱 VERIFICATION CODE</div>
+                <div style={{fontSize:28, fontWeight:900, letterSpacing:10, color:"#ff3333", textShadow:"0 0 12px #ff0000"}}>
+                  {displayCode}
+                </div>
+                <div style={{fontSize:9, color:"#440000", marginTop:6, letterSpacing:1}}>این کد رو وارد کن</div>
+              </div>
+            )}
+            <input
+              style={{...s.input, textAlign:"center", fontSize:20, letterSpacing:8}}
+              type="text"
+              maxLength={6}
+              placeholder="_ _ _ _ _ _"
+              value={code}
+              onChange={e => setCode(e.target.value.replace(/\D/g,""))}
+              onKeyDown={e => e.key === "Enter" && handleVerifyCode()}
+            />
+            {error && <div style={s.error}>⚠ {error}</div>}
+            <button style={s.btn} onClick={handleVerifyCode}>
+              VERIFY CODE →
+            </button>
+            <button style={s.backBtn} onClick={() => { setStep("phone"); setCode(""); setError(""); setDisplayCode(""); }}>
+              ← BACK
+            </button>
+          </>
+        )}
+
+        {step === "username" && (
+          <>
+            <div style={s.stepTitle}>▸ STEP 03 — CHOOSE USERNAME</div>
+            <input
+              style={s.input}
+              type="text"
+              placeholder="YOUR_CALLSIGN"
+              value={username}
+              onChange={e => setUsername(e.target.value.toUpperCase())}
+
+Name: { textAlign: "center", fontSize: 14, fontWeight: 700, color: "#ff3333", letterSpacing: 2 },
+    profileRole: { textAlign: "center", fontSize: 10, color: "#880000", letterSpacing: 3, marginTop: 2 },
+    divider: { height: 1, background: "linear-gradient(90deg,transparent,#5a0000,transparent)", margin: "12px 0" },
+    statRow: { display: "flex", justifyContent: "space-between", fontSize: 10, color: "#aa4444", padding: "3px 0" },
+    statVal: { color: "#ff4444", fontWeight: 700 },
+    badge: {
+      display: "inline-block", background: "#ff000033",
+      border: "1px solid #ff000066", color: "#ff4444",
+      fontSize: 9, padding: "2px 8px", borderRadius: 20,
+      letterSpacing: 2, marginTop: 8, width: "100%", textAlign: "center",
+    },
+    chatListLabel: { fontSize: 9, color: "#660000", letterSpacing: 3, padding: "0 4px 8px" },
+    chatList: { flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 },
+    chatItem: (active) => ({
+      padding: "8px 12px", borderRadius: 8, cursor: "pointer",
+      fontSize: 11, color: active ? "#ff4444" : "#886666",
+      background: active ? "#2a000033" : "transparent",
+      border: active ? "1px solid #5a000088" : "1px solid transparent",
+      whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+      transition: "all 0.2s",
+    }),
+    main: { flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" },
+    topbar: {
+      height: 56, borderBottom: "1px solid #2a0000",
+      background: "#0d0000", display: "flex", alignItems: "center",
+      padding: "0 20px", gap: 12, flexShrink: 0,
+    },
+    hamburger: {
+      background: "none", border: "none", cursor: "pointer",
+      padding: 6, display: "flex", flexDirection: "column", gap: 4, borderRadius: 6,
+    },
+    ham: { width: 20, height: 2, background: "#cc2222", borderRadius: 2, transition: "all 0.3s" },
+    logo: {
+      fontSize: 22, fontWeight: 900, letterSpacing: 6,
+      color: glitch ? "#ff0000" : "#cc0000",
+      textShadow: glitch ? "2px 0 #ff0000,-2px 0 #000,0 0 20px #ff0000" : "0 0 20px #ff000066",
+      transition: "all 0.1s", userSelect: "none",
+    },
+    logoDot: { color: "#660000" },
+    topbarRight: { marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 },
+    statusDot: { width: 8, height: 8, borderRadius: "50%", background: "#ff0000", boxShadow: "0 0 8px #ff0000", animation: "pulse 2s infinite" },
+    statusText: { fontSize: 10, color: "#660000", letterSpacing: 2 },
+    userTag: { fontSize: 10, color: "#880000", letterSpacing: 2, background: "#1a0000", border: "1px solid #3a0000", borderRadius: 6, padding: "4px 10px" },
+    messages: { flex: 1, overflowY: "auto", padding: "24px 20px", display: "flex", flexDirection: "column", gap: 16 },
+    emptyState: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, opacity: 0.4 },
+    emptyIcon: { fontSize: 48, filter: "drop-shadow(0 0 12px #ff0000)" },
+    emptyText: { fontSize: 11, color: "#660000", letterSpacing: 4 },
+    bubble: (role) => ({
+      maxWidth: "72%", alignSelf: role === "user" ? "flex-end" : "flex-start",
+      background: role === "user" ? "linear-gradient(135deg,#2a0000,#1a0000)" : "linear-gradient(135deg,#130000,#0e0000)",
+      border: role === "user" ? "1px solid #5a0000" : "1px solid #2a0000",
+      borderRadius: role === "user" ? "16px 4px 16px 16px" : "4px 16px 16px 16px",
+      padding: "12px 16px", fontSize: 13, lineHeight: 1.8,
+      color: role === "user" ? "#ff8888" : "#ccaaaa",
+      boxShadow: role === "user" ? "0 0 12px #ff000022" : "none",
+      direction: "rtl", unicodeBidi: "plaintext", textAlign: "right",
+    }),
+    roleLabel: (role) => ({ fontSize: 9, letterSpacing: 3, color: role === "user" ? "#880000" : "#440000", marginBottom: 6 }),
+    thinkingDots: { display: "flex", gap: 6, padding: "8px 0" },
+    dot: (i) => ({ width: 6, height: 6, borderRadius: "50%", background: "#ff0000", animation: `bounce 1s ${i * 0.15}s infinite`, boxShadow: "0 0 6px #ff0000" }),
+    inputArea: { padding: "16px 20px", borderTop: "1px s
+
+
+              onKeyDown={e => e.key === "Enter" && handleSetUsername()}
+              maxLength={20}
+            />
+            {error && <div style={s.error}>⚠ {error}</div>}
+            <button style={s.btn} onClick={handleSetUsername}>
+              ENTER THE SYSTEM ▶
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──
+export default function EvilAI() {
+  const [user, setUser] = useState(null); // null = not logged in
+  const [chats, setChats] = useState([{ id: 1, title: "New Chat", messages: [] }]);
+  const [activeChatId, setActiveChatId] = useState(1);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [glitch, setGlitch] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  const activeChat = chats.find((c) => c.id === activeChatId);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeChat?.messages, loading]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setGlitch(true);
+      setTimeout(() => setGlitch(false), 150);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const newChat = () => {
+    const id = Date.now();
+    setChats((prev) => [...prev, { id, title: "New Chat", messages: [] }]);
+    setActiveChatId(id);
+  };
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading) return;
+    const userMsg = { role: "user", content: input.trim() };
+    const updatedMessages = [...(activeChat?.messages || []), userMsg];
+
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id === activeChatId
+          ? { ...c, title: c.messages.length === 0 ? input.trim().slice(0, 28) + "…" : c.title, messages: updatedMessages }
+          : c
+      )
+    );
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 400,
+          system: SYSTEM_PROMPT + ` The current user's name is "${user}".`,
+          messages: updatedMessages,
+        }),
+      });
+      const data = await res.json();
+      const reply = data.content?.map((b) => b.text || "").join("") || "…";
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? { ...c, messages: [...updatedMessages, { role: "assistant", content: reply }] }
+            : c
+        )
+      );
+    } catch {
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === activeChatId
+            ? { ...c, messages: [...updatedMessages, { role: "assistant", content: "⚠ Connection severed. Retry." }] }
+            : c
+        )
+      );
+    }
+    setLoading(false);
+  };
+
+  const styles = {
+    root: {
+      display: "flex", height: "100vh",
+      background: "#0a0000", color: "#e8e8e8",
+      fontFamily: "'Courier New', monospace", overflow: "hidden",
+    },
+    sidebar: {
+      width: sidebarOpen ? 260 : 0, minWidth: sidebarOpen ? 260 : 0,
+      background: "linear-gradient(180deg,#130000 0%,#0a0000 100%)",
+      borderRight: "1px solid #3a0000",
+      display: "flex", flexDirection: "column",
+      transition: "all 0.3s ease", overflow: "hidden",
+    },
+    sidebarInner: { padding: "20px 16px", display: "flex", flexDirection: "column", height: "100%", gap: 20 },
+    profileCard: {
+      background: "linear-gradient(135deg,#1a0000 0%,#2a0000 100%)",
+      border: "1px solid #5a0000", borderRadius: 12, padding: 16,
+      boxShadow: "0 0 20px #ff000022, inset 0 0 20px #ff000008",
+    },
+    avatarRing: {
+      width: 64, height: 64, borderRadius: "50%",
+      background: "linear-gradient(135deg,#ff0000,#800000)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: 24, margin: "0 auto 12px",
+      boxShadow: "0 0 20px #ff000088", border: "2px solid #ff000066",
+      color: "#fff", fontWeight: 900, letterSpacing: 1,
+    },
+    profile
+
+olid #2a0000", background: "#0d0000", display: "flex", gap: 10, alignItems: "flex-end", flexShrink: 0 },
+    textarea: {
+      flex: 1, background: "#130000", border: "1px solid #3a0000", borderRadius: 10,
+      color: "#e8e8e8", fontFamily: "'Courier New', monospace", fontSize: 13,
+      padding: "12px 14px", resize: "none", outline: "none", minHeight: 44, maxHeight: 120, lineHeight: 1.5, transition: "border-color 0.2s",
+    },
+    sendBtn: {
+      width: 44, height: 44, borderRadius: 10,
+      background: loading ? "#1a0000" : "linear-gradient(135deg,#cc0000,#880000)",
+      border: "1px solid #ff000044", color: "#fff",
+      cursor: loading ? "not-allowed" : "pointer",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: 16, boxShadow: loading ? "none" : "0 0 16px #ff000066",
+      transition: "all 0.2s", flexShrink: 0,
+    },
+    newChatBtn: {
+      background: "linear-gradient(135deg,#2a0000,#1a0000)", border: "1px solid #5a0000",
+      color: "#ff4444", borderRadius: 8, padding: "10px 12px", cursor: "pointer",
+      fontSize: 11, letterSpacing: 2, display: "flex", alignItems: "center", gap: 8,
+      transition: "all 0.2s", boxShadow: "0 0 10px #ff000022",
+    },
+  };
+
+  if (!user) return <AuthScreen onLogin={(u) => setUser(u)} />;
+
+  const initials = user.slice(0, 2);
+
+  return (
+    <div style={styles.root}>
+      <style>{`
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+        @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+        ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-track{background:#0a0000} ::-webkit-scrollbar-thumb{background:#3a0000;border-radius:2px}
+        textarea:focus{border-color:#5a0000 !important;box-shadow:0 0 12px #ff000022;}
+        button:hover{filter:brightness(1.2)}
+      `}</style>
+
+      {/* SIDEBAR */}
+      <div style={styles.sidebar}>
+        <div style={styles.sidebarInner}>
+          <div style={styles.profileCard}>
+            <div style={styles.avatarRing}>{initials}</div>
+            <div style={styles.profileName}>{user}</div>
+            <div style={styles.profileRole}>SYSTEM USER</div>
+            <div style={styles.divider} />
+            <div style={styles.statRow}><span>STATUS</span><span style={styles.statVal}>● ACTIVE</span></div>
+            <div style={styles.statRow}><span>ACCESS</span><span style={styles.statVal}>GRANTED</span></div>
+            <div style={styles.badge}>⚠ VERIFIED</div>
+          </div>
+
+          <button style={styles.newChatBtn} onClick={newChat}>
+            <span style={{ fontSize: 16 }}>＋</span> NEW CHAT
+          </button>
+
+          <div style={styles.chatListLabel}>— SESSIONS —</div>
+          <div style={styles.chatList}>
+            {chats.map((c) => (
+              <div key={c.id} style={styles.chatItem(c.id === activeChatId)} onClick={() => setActiveChatId(c.id)}>
+                ▸ {c.title}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={styles.main}>
+        <div style={styles.topbar}>
+          <button style={styles.hamburger} onClick={() => setSidebarOpen((p) => !p)}>
+            <div style={styles.ham} /><div style={styles.ham} /><div style={styles.ham} />
+          </button>
+          <div style={styles.logo}>EV<span style={styles.logoDot}>I</span>L</div>
+          <div style={styles.topbarRight}>
+            <div style={styles.userTag}>▸ {user}</div>
+            <div style={styles.statusDot} />
+            <div style={styles.statusText}>ONLINE</div>
+          </div>
+        </div>
+
+        <div style={styles.messages}>
+          {activeChat?.messages.length === 0 && !loading && (
+            <div style={styles.emptyState}>
+              <div style={styles.emptyIcon}>☠</div>
+              <div style={styles.emptyText}>AWAITING COMMAND, {user}</div>
+            </div>
+          )}
+          {activeChat?.messages.map((m, i) => (
+            <div key={i} style={styles.bubble(m.role)}>
+              <div style={styles.roleLabel(m.role)}>
+                {m.role === "user" ? `
+
+▸ ${user}` : "▸ EVIL"}
+              </div>
+              {m.content}
+            </div>
+          ))}
+          {loading && (
+            <div style={styles.bubble("assistant")}>
+              <div style={styles.roleLabel("assistant")}>▸ EVIL</div>
+              <div style={styles.thinkingDots}>
+                {[0,1,2].map((i) => <div key={i} style={styles.dot(i)} />)}
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <div style={styles.inputArea}>
+          <textarea
+            style={styles.textarea}
+            rows={1}
+            placeholder="Enter command…"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+          />
+          <button style={styles.sendBtn} onClick={sendMessage} disabled={loading}>
+            {loading ? "●" : "▶"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
